@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+set -eu
+if [ "$#" -ne 1 ]; then
+    exit 2
+fi
+if [ "$1" != "-" ]; then
+    exec < "$1"
+fi
+IFS= read -r colour
+case "$colour" in
+    green|amber) printf 'indicator=%s\n' "$colour" ;;
+    *) printf 'invalid indicator\n' >&2; exit 2 ;;
+esac

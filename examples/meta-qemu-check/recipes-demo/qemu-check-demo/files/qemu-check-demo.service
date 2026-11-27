@@ -1,0 +1,12 @@
+[Unit]
+Description=Record the configured demo indicator
+
+[Service]
+Type=oneshot
+ExecStart=@BINDIR@/qemu-check-demo @SYSCONFDIR@/qemu-check-demo.conf
+RuntimeDirectory=qemu-check-demo
+StandardOutput=file:/run/qemu-check-demo/result
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
