@@ -164,6 +164,36 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(result["events"], [event])
         self.assertIn("build.log", report.markdown(result))
 
+    def test_correction_cli_rechecks_both_archives(self):
+        manifests = []
+        for label, status in (("initial", "FAIL"), ("candidate", "PASS")):
+            folder = self.root / label
+            folder.mkdir()
+            def reference(name, data):
+                (folder / name).write_bytes(data)
+                return {"path": name, "sha256": hashlib.sha256(data).hexdigest()}
+
+            manifest = json.loads(json.dumps(self.manifest))
+            disk = reference("disk.wic", label.encode())
+            manifest["build"]["artifacts"]["disk"] = disk
+            for role, run in manifest["runs"].items():
+                run["artifacts"]["disk"] = disk["sha256"]
+                run["boot_id"] = str(uuid4())
+                run["launch"] = reference(role + "-launch.log", run["boot_id"].encode())
+                run["tests"]["answer"] = {"status": status, "observed": status,
+                                          "evidence": reference(role + ".log", status.encode())}
+            path = folder / "manifest.json"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            manifests.append(str(path))
+        cmd = [sys.executable, str(SCRIPT.with_name("compare_runs.py")), *manifests]
+        result = subprocess.run(cmd, capture_output=True)
+        self.assertEqual(json.loads(result.stdout)["verdict"], "VERIFIED_CHANGE")
+        self.assertEqual(result.returncode, 0)
+        (self.root / "initial" / "executor.log").write_bytes(b"replaced")
+        result = subprocess.run(cmd, capture_output=True)
+        self.assertEqual(json.loads(result.stdout)["verdict"], "INCONCLUSIVE")
+        self.assertEqual(result.returncode, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,568 @@
+{
+  "version": 1,
+  "domains": {
+    "baseline": {
+      "patterns": [],
+      "checks": [
+        {
+          "id": "artifact.identity",
+          "kind": "integration",
+          "priority": "P0",
+          "failure": "Mauvaise image ou noyau périmé",
+          "probe": "Recouper la MACHINE, les empreintes des entrées du lanceur et la commande effective des deux boots.",
+          "oracle": "Les deux boots emploient les composants du build désigné."
+        },
+        {
+          "id": "guest.ready",
+          "kind": "functional",
+          "priority": "P0",
+          "failure": "Init démarré mais invité inutilisable",
+          "probe": "Attendre la sonde prévue dans un délai fixé puis lire l’identité du nouveau boot.",
+          "oracle": "La sonde répond avant l’échéance dans cet invité."
+        }
+      ]
+    },
+    "metadata": {
+      "patterns": [
+        "*.bb",
+        "*.bbappend",
+        "*.inc",
+        "*.bbclass",
+        "layer.conf"
+      ],
+      "checks": [
+        {
+          "id": "recipe.selected",
+          "kind": "integration",
+          "priority": "P0",
+          "failure": "Append inactif ou fournisseur masqué",
+          "probe": "Retrouver dans les métadonnées effectives fournisseur, version, overrides et origine de la valeur modifiée.",
+          "oracle": "La recette et l’override voulus alimentent l’image cible."
+        },
+        {
+          "id": "package.qa",
+          "kind": "yocto_qa",
+          "priority": "P1",
+          "failure": "Fichier installé mais exclu des paquets",
+          "probe": "Lire les diagnostics des tâches QA applicables à la recette, notamment installed-vs-shipped et les éventuelles exemptions.",
+          "oracle": "Aucun diagnostic pertinent non expliqué, selon la politique QA active."
+        },
+        {
+          "id": "package.owner",
+          "kind": "integration",
+          "priority": "P1",
+          "failure": "Sous-paquet produit mais absent de l’image",
+          "probe": "Relier chemin cible, paquet propriétaire, manifeste et contenu final du rootfs.",
+          "oracle": "Le chemin et son contenu correspondent au contrat dans le rootfs construit."
+        }
+      ]
+    },
+    "patch": {
+      "patterns": [
+        "*.patch",
+        "*.diff"
+      ],
+      "checks": [
+        {
+          "id": "patch.source",
+          "kind": "integration",
+          "priority": "P0",
+          "failure": "Patch sélectionné au mauvais endroit",
+          "probe": "Identifier le fichier résolu et la source après la tâche de patch.",
+          "oracle": "Le changement attendu est identifiable dans la révision effectivement compilée."
+        },
+        {
+          "id": "patch.regression",
+          "kind": "functional",
+          "priority": "P1",
+          "failure": "Patch appliqué sans résoudre le défaut",
+          "probe": "Rejouer le stimulus qui exposait l’ancienne panne puis le cas nominal voisin.",
+          "oracle": "Le comportement corrigé est observable et le cas nominal reste valide."
+        }
+      ]
+    },
+    "library": {
+      "patterns": [
+        "*.so",
+        "*.so.*",
+        "*.a",
+        "*.pc",
+        "*.map",
+        "*.sym",
+        "*.symver"
+      ],
+      "checks": [
+        {
+          "id": "library.packaging",
+          "kind": "yocto_qa",
+          "priority": "P1",
+          "failure": "ELF d’une autre architecture ou mauvais découpage",
+          "probe": "Vérifier selon la branche les messages arch, dev-so, libdir et rpaths du paquet ciblé et les exceptions actives.",
+          "oracle": "Les diagnostics applicables sont résolus ou expliqués."
+        },
+        {
+          "id": "library.loader",
+          "kind": "integration",
+          "priority": "P0",
+          "failure": "SONAME, interpréteur ou symbole attendu absent",
+          "probe": "Comparer en lecture seule l’ELF consommateur, ses NEEDED et le contenu de l’image, y compris variantes multilib et liens.",
+          "oracle": "Le chargeur, la version ABI et les bibliothèques nécessaires sont disponibles aux emplacements de la cible."
+        },
+        {
+          "id": "library.consumer",
+          "kind": "functional",
+          "priority": "P0",
+          "failure": "Lib chargée mais ABI ou comportement incompatible",
+          "probe": "Exécuter dans l’invité un consommateur existant de l’API touchée sur une entrée dont la sortie est connue.",
+          "oracle": "Le consommateur réalise l’opération et produit la valeur attendue."
+        },
+        {
+          "id": "library.plugin",
+          "kind": "functional",
+          "priority": "P2",
+          "failure": "Plugin optionnel introuvable par dlopen",
+          "probe": "Déclencher la fonctionnalité du plugin avec ses vrais chemins de découverte et observer son effet.",
+          "oracle": "Le bon plugin est utilisé et l’effet métier attendu est mesurable."
+        }
+      ]
+    },
+    "cli": {
+      "patterns": [
+        "*.sh",
+        "*.py",
+        "*.pl",
+        "*.awk",
+        "*.bash",
+        "*.lua"
+      ],
+      "checks": [
+        {
+          "id": "cli.entrypoint",
+          "kind": "integration",
+          "priority": "P1",
+          "failure": "Outil présent mais mode ou interpréteur incorrect",
+          "probe": "Inspecter propriétaire, mode, shebang ou interpréteur ELF et paquet fournissant cet interpréteur dans l’image.",
+          "oracle": "Le compte prévu peut exécuter le bon point d’entrée."
+        },
+        {
+          "id": "cli.roundtrip",
+          "kind": "functional",
+          "priority": "P0",
+          "failure": "Commande qui démarre mais calcule un mauvais résultat",
+          "probe": "Exécuter l’outil comme le compte de production sur une entrée témoin et relever stdout, stderr, code et effet.",
+          "oracle": "Les valeurs observées correspondent au contrat, y compris les données réellement produites."
+        },
+        {
+          "id": "cli.invalid",
+          "kind": "functional",
+          "priority": "P1",
+          "failure": "Erreur masquée par un code nul",
+          "probe": "Soumettre un argument ou un fichier invalide pour lequel l’interface documente un échec.",
+          "oracle": "Le code et le diagnostic prévus sont renvoyés et l’état reste cohérent."
+        },
+        {
+          "id": "cli.applet",
+          "kind": "functional",
+          "priority": "P1",
+          "failure": "Un script appelle une option GNU absente de l’applet BusyBox sélectionnée.",
+          "probe": "Identifier sur la cible la commande réellement résolue avec le PATH et les alternatives du service. Exécuter le script consommateur sur une entrée qui emprunte la branche utilisant cette option, puis contrôler sa sortie et le fichier produit.",
+          "oracle": "Le fournisseur installé accepte la syntaxe effectivement utilisée et le résultat métier est correct, même si le script masque le statut du sous-processus."
+        }
+      ]
+    },
+    "service": {
+      "patterns": [
+        "*.service",
+        "*.socket",
+        "*.timer",
+        "*.target",
+        "*.path"
+      ],
+      "checks": [
+        {
+          "id": "service.activation",
+          "kind": "integration",
+          "priority": "P1",
+          "failure": "Unité installée mais jamais sollicitée",
+          "probe": "Examiner unité effective, drop-ins, liens et politique d’activation du projet.",
+          "oracle": "La politique correspond au mode demandé, y compris socket, timer et oneshot."
+        },
+        {
+          "id": "service.behavior",
+          "kind": "functional",
+          "priority": "P0",
+          "failure": "Unité active qui ne traite aucune requête",
+          "probe": "Déclencher son activation normale depuis un nouveau boot et interroger son interface avec un client réaliste.",
+          "oracle": "Le client observe l’effet spécifié dans le délai contractuel."
+        },
+        {
+          "id": "service.recovery",
+          "kind": "functional",
+          "priority": "P2",
+          "failure": "Redémarrage qui perd la capacité de servir",
+          "probe": "Sur une instance jetable et si le contrat le prévoit, solliciter un redémarrage puis rejouer la requête.",
+          "oracle": "L’interface revient dans le délai prévu et l’état persistant attendu est conservé."
+        }
+      ]
+    },
+    "dependency": {
+      "patterns": [
+        "requirements.txt",
+        "requirements-*.txt",
+        "pyproject.toml",
+        "Cargo.toml",
+        "Cargo.lock",
+        "go.mod",
+        "go.sum"
+      ],
+      "checks": [
+        {
+          "id": "dependency.qa",
+          "kind": "yocto_qa",
+          "priority": "P1",
+          "failure": "Dépendance détectée mais non déclarée",
+          "probe": "Examiner les diagnostics actifs file-rdeps et build-deps pour les paquets concernés.",
+          "oracle": "Les dépendances identifiées par la QA sont expliquées dans le contexte de la recette."
+        },
+        {
+          "id": "dependency.closure",
+          "kind": "integration",
+          "priority": "P0",
+          "failure": "Succès en sysroot développeur mais paquet requis absent",
+          "probe": "Identifier le fournisseur cible du fichier ou module, puis confirmer son inclusion dans l’image de livraison.",
+          "oracle": "Le paquet est présent pour la bonne architecture et la bonne version."
+        },
+        {
+          "id": "dependency.late",
+          "kind": "functional",
+          "priority": "P1",
+          "failure": "Import, sous-processus ou backend résolu tardivement",
+          "probe": "Exercer dans l’invité propre le chemin qui charge effectivement le module, le backend ou l’outil auxiliaire.",
+          "oracle": "L’opération aboutit sans installation manuelle ni dépendance de l’hôte."
+        }
+      ]
+    },
+    "config": {
+      "patterns": [
+        "*.conf",
+        "*.ini",
+        "*.toml",
+        "*.yaml",
+        "*.yml",
+        "*.json"
+      ],
+      "checks": [
+        {
+          "id": "config.effective",
+          "kind": "functional",
+          "priority": "P0",
+          "failure": "Configuration ignorée au profit d’une valeur par défaut",
+          "probe": "Changer ou choisir une valeur discriminante dans le build, puis interroger le consommateur réel dans l’invité.",
+          "oracle": "L’effet mesuré correspond à la valeur du fichier livré."
+        },
+        {
+          "id": "config.invalid",
+          "kind": "functional",
+          "priority": "P2",
+          "failure": "Repli silencieux sur une configuration invalide",
+          "probe": "Dans un overlay jetable fournir un cas invalide dont le comportement est documenté, puis restaurer.",
+          "oracle": "L’application renvoie l’erreur ou le repli prévu et retrouve le comportement nominal."
+        }
+      ]
+    },
+    "storage": {
+      "patterns": [
+        "*.wks",
+        "*.wks.in",
+        "*.mount",
+        "*.automount",
+        "fstab",
+        "crypttab"
+      ],
+      "checks": [
+        {
+          "id": "storage.layout",
+          "kind": "integration",
+          "priority": "P0",
+          "failure": "Partition absente, UUID ou point de montage erroné",
+          "probe": "Comparer table des partitions, labels, fstab et montages réels à la disposition attendue.",
+          "oracle": "Le chemin cible est porté par le volume prévu avec les options prévues."
+        },
+        {
+          "id": "storage.persistence",
+          "kind": "functional",
+          "priority": "P0",
+          "failure": "Données écrites dans un tmpfs ou perdues au reboot",
+          "probe": "Dans un overlay jetable écrire un marqueur unique, synchroniser et redémarrer la même instance.",
+          "oracle": "Au second boot le marqueur est présent ou absent conformément à la politique de persistance."
+        },
+        {
+          "id": "storage.pressure",
+          "kind": "functional",
+          "priority": "P2",
+          "failure": "Écriture partielle ou corruption en limite de capacité",
+          "probe": "Sur un petit volume d’essai isolé approcher la limite contractuelle et vérifier la récupération après libération.",
+          "oracle": "Le service signale la panne prévue et les données antérieures restent lisibles."
+        }
+      ]
+    },
+    "network": {
+      "patterns": [
+        "*.network",
+        "*.netdev",
+        "*.link",
+        "*.nmconnection",
+        "*.nft",
+        "nftables.conf",
+        "resolv.conf",
+        "hosts"
+      ],
+      "checks": [
+        {
+          "id": "network.path",
+          "kind": "functional",
+          "priority": "P0",
+          "failure": "Service joignable seulement sur loopback ou mauvaise interface",
+          "probe": "Depuis le client et le segment de test prévus, utiliser le protocole applicatif et vérifier le contenu de la réponse.",
+          "oracle": "Le client autorisé reçoit la réponse attendue via le chemin réseau visé."
+        },
+        {
+          "id": "network.name",
+          "kind": "functional",
+          "priority": "P1",
+          "failure": "Routage correct mais nom inutilisable",
+          "probe": "Interroger le nom prévu depuis le contexte réseau réel avec une cible de test locale connue.",
+          "oracle": "Le consommateur aboutit à la destination attendue via le mécanisme de résolution configuré."
+        },
+        {
+          "id": "network.reconnect",
+          "kind": "functional",
+          "priority": "P2",
+          "failure": "Service bloqué après perte de lien",
+          "probe": "Sur le réseau virtuel jetable interrompre puis rétablir la liaison prévue par le scénario.",
+          "oracle": "Le service reprend dans le délai prévu sans intervention manuelle supplémentaire."
+        }
+      ]
+    },
+    "update": {
+      "patterns": [
+        "*.raucb",
+        "*.raucm",
+        "*.swu",
+        "system.conf.rauc",
+        "sw-description",
+        "rauc.conf",
+        "*.mender",
+        "manifest.raucm"
+      ],
+      "checks": [
+        {
+          "id": "update.transition",
+          "kind": "functional",
+          "priority": "P0",
+          "failure": "Image neuve fonctionnelle mais mise à jour cassée",
+          "probe": "Démarrer une copie du prédécesseur accepté, appliquer le vrai mécanisme d’update, redémarrer et lire version et état.",
+          "oracle": "Le système démarre sur la nouvelle version avec les données requises."
+        },
+        {
+          "id": "update.conffile",
+          "kind": "functional",
+          "priority": "P1",
+          "failure": "Migration qui écrase la configuration utilisateur",
+          "probe": "Modifier un fichier géré et créer des données témoins dans l’ancienne image avant l’update.",
+          "oracle": "Les règles prévues de migration, remplacement ou conservation sont observées."
+        },
+        {
+          "id": "update.recovery",
+          "kind": "functional",
+          "priority": "P2",
+          "failure": "Image partiellement installée sélectionnée au boot",
+          "probe": "Si prévu, interrompre l’update à un point défini sur un overlay jetable, puis reprendre le cycle du boot.",
+          "oracle": "Le slot ou système de repli prévu démarre avec un état cohérent."
+        }
+      ]
+    },
+    "kernel": {
+      "patterns": [
+        "*.dts",
+        "*.dtsi",
+        "*.dtb",
+        "defconfig",
+        "*.ko",
+        "modules-load.conf"
+      ],
+      "checks": [
+        {
+          "id": "kernel.binding",
+          "kind": "integration",
+          "priority": "P0",
+          "failure": "Noyau ou DTB incompatible avec le système démarré",
+          "probe": "Recouper version du noyau chargé, DTB effectivement utilisé et modalias ou module attendu.",
+          "oracle": "Les composants attendus proviennent du build identifié pour la MACHINE."
+        },
+        {
+          "id": "kernel.device",
+          "kind": "functional",
+          "priority": "P1",
+          "failure": "Pilote chargé mais fonction inaccessible",
+          "probe": "Sur un périphérique émulé pris en charge, exercer une opération représentative par l’interface applicative.",
+          "oracle": "Les données observées traversent le pilote prévu. Pour un périphérique non modélisé, consigner la limite."
+        }
+      ]
+    },
+    "access": {
+      "patterns": [
+        "*.rules",
+        "*.policy",
+        "*.te",
+        "*.cil",
+        "*.sudoers"
+      ],
+      "checks": [
+        {
+          "id": "access.account",
+          "kind": "functional",
+          "priority": "P0",
+          "failure": "Test root réussi mais compte de production refusé",
+          "probe": "Exécuter l’opération nominale avec l’UID, les groupes et les permissions réels du service.",
+          "oracle": "Le compte prévu peut effectuer l’opération au bon emplacement."
+        },
+        {
+          "id": "access.denial",
+          "kind": "functional",
+          "priority": "P1",
+          "failure": "Changement de règles accordant un accès indu",
+          "probe": "Vérifier le refus prévu avec un compte de test sans les droits requis dans l’invité jetable.",
+          "oracle": "Le refus correspond au contrat et l’état visé est intact."
+        }
+      ]
+    },
+    "time": {
+      "patterns": [
+        "chrony.conf",
+        "ntp.conf",
+        "timesyncd.conf",
+        "localtime"
+      ],
+      "checks": [
+        {
+          "id": "time.system",
+          "kind": "functional",
+          "priority": "P1",
+          "failure": "Date ou fuseau horaire faux après boot hors ligne",
+          "probe": "Démarrer sur les sources de temps émulées définies, lire horloge, fuseau et horodatage produit par l’application.",
+          "oracle": "L’horodatage satisfait les bornes annoncées et la politique hors ligne du projet."
+        }
+      ]
+    },
+    "lifecycle": {
+      "patterns": [],
+      "checks": [
+        {
+          "id": "change.retired",
+          "kind": "integration",
+          "priority": "P1",
+          "failure": "Ancien fichier ou alias toujours présent après suppression ou renommage",
+          "probe": "Identifier l’ancien chemin cible ou l’ancien effet de build, puis vérifier sa disparition ou la transition de compatibilité voulue.",
+          "oracle": "Le sort de l’ancien élément est conforme au contrat de transition."
+        }
+      ]
+    },
+    "python": {
+      "patterns": [
+        "*.py",
+        "*.pyi",
+        "*.whl",
+        "*.pyx",
+        "pyproject.toml",
+        "setup.cfg",
+        "setup.py",
+        "requirements*.txt",
+        "*.pyd"
+      ],
+      "checks": [
+        {
+          "id": "python.extension",
+          "kind": "functional",
+          "priority": "P0",
+          "failure": "Un module natif s’importe sur l’hôte mais échoue au chargement dans Python cible.",
+          "probe": "Lancer l’interpréteur de l’image sous le compte prévu, importer l’extension cible puis appeler une fonction native du module avec une entrée et un résultat connus.",
+          "oracle": "L’import et l’appel aboutissent sur l’architecture et l’ABI Python effectivement livrées."
+        },
+        {
+          "id": "python.lazy",
+          "kind": "functional",
+          "priority": "P1",
+          "failure": "Le module principal s’importe mais un import différé échoue lors de la première opération.",
+          "probe": "Déclencher le chemin applicatif qui charge un backend ou un codec à la demande dans l’environnement installé, depuis un répertoire indépendant des sources.",
+          "oracle": "L’opération utilise le backend déclaré, traite le témoin et n’emprunte pas un repli silencieux."
+        },
+        {
+          "id": "python.resource",
+          "kind": "functional",
+          "priority": "P1",
+          "failure": "Les modules sont installés mais un modèle, un schéma ou une table manque aux données du paquet.",
+          "probe": "Exercer la fonction qui charge la ressource par le mécanisme du paquet installé depuis un répertoire vide. Choisir une entrée dont le résultat dépend de la ressource et relever le paquet qui la fournit.",
+          "oracle": "La fonction charge la version attendue de la ressource et donne le résultat témoin avec les droits de production."
+        }
+      ]
+    },
+    "locale": {
+      "patterns": [
+        "*.po",
+        "*.mo",
+        "*.gconv",
+        "locale.gen",
+        "locale.conf",
+        "gconv-modules",
+        "gconv-modules.conf"
+      ],
+      "checks": [
+        {
+          "id": "locale.data",
+          "kind": "integration",
+          "priority": "P1",
+          "failure": "La locale ou les données de conversion sélectionnées sont absentes du rootfs minimal.",
+          "probe": "Identifier la libc et le mécanisme de localisation livré, recouper le manifeste avec les données nécessaires au flux réellement pris en charge.",
+          "oracle": "Les ressources ou capacités intégrées à la libc nécessaires à la locale demandée sont disponibles sur l’image."
+        },
+        {
+          "id": "locale.roundtrip",
+          "kind": "functional",
+          "priority": "P1",
+          "failure": "Un traitement en locale C réussit sur de l’ASCII mais corrompt les caractères accentués.",
+          "probe": "Sous l’identité du consommateur et ses variables de locale effectives, soumettre le jeu témoin non ASCII avec les octets d’entrée fixés. Relire le résultat avec son consommateur réel.",
+          "oracle": "Les octets, caractères ou règles de tri attendus par le contrat sont préservés, y compris après redémarrage si les données sont persistantes."
+        }
+      ]
+    },
+    "tls": {
+      "patterns": [
+        "*.crt",
+        "*.pem",
+        "*.cer",
+        "*.p11-kit",
+        "ca-certificates.conf",
+        "openssl.cnf"
+      ],
+      "checks": [
+        {
+          "id": "tls.trust",
+          "kind": "functional",
+          "priority": "P0",
+          "failure": "Le client réel refuse une chaîne autorisée faute d’autorité de confiance dans l’image.",
+          "probe": "Dans un réseau virtuel isolé employer un serveur local et une chaîne de test approuvée par la politique de l’image de démonstration. Utiliser le bon nom DNS, vérifier l’heure de l’invité et demander une réponse portant un marqueur depuis le vrai client avec sa configuration prévue.",
+          "oracle": "Le client valide la chaîne et le nom puis reçoit le marqueur. Consigner tout écart entre le magasin de test et celui de production."
+        },
+        {
+          "id": "tls.validity",
+          "kind": "functional",
+          "priority": "P1",
+          "failure": "Le service accepte un certificat périmé ou fonctionne uniquement avec l’heure de l’hôte.",
+          "probe": "À heure invitée connue, servir sur le même nom un certificat de test signé par la même autorité mais hors période de validité. Revenir au certificat valide sans modifier le magasin du client.",
+          "oracle": "Le client refuse la connexion hors validité avant de traiter le contenu puis réussit l’opération avec le certificat valide. Relever heure UTC, périodes de validité et erreurs attendues."
+        }
+      ]
+    }
+  }
+}

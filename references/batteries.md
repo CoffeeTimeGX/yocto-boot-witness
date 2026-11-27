@@ -18,6 +18,8 @@ Commencer par une ligne par fichier du diff et une exigence observable par chang
 
 ### Repères d’investigation
 
+Pour une bibliothèque, un interpréteur ou un outil invoqué par un autre processus, utiliser [la matrice des consommateurs](consumer-compatibility.md). Pour les essais de défaut et de reprise sur disque ou dépendance de test, choisir [un protocole de dégradation](degradation.md) et identifier le témoin de fonctionnement nominal.
+
 Dans l’environnement BitBake du projet, remplacer les paramètres par les cibles réelles. Les exemples supposent un seul contexte de build ; conserver le préfixe multiconfig et le répertoire de configuration du projet si nécessaire.
 
 - `bitbake-layers show-appends` et `bitbake -e RECETTE` éclairent la sélection et les valeurs finales. Conserver uniquement les variables utiles dans le rapport.

@@ -70,3 +70,13 @@ Les chemins d’artefacts peuvent être absolus. Les chemins de preuves sont rel
 - Conserver un manifeste par itération. À l’intérieur d’un même manifeste, un événement FAIL représente une exigence encore en échec. Un succès après correction se documente dans le nouveau manifeste. Reporter en INSTABLE une alternance de succès et d’échecs à artefacts et stimuli inchangés.
 
 Le JSON conserve les empreintes, les identifiants, les attendus et les observations. Le Markdown résume les écarts, les attendus, les preuves et les cas hors plan. Pour une campagne volumineuse, joindre l’inventaire et la matrice de couverture décrite dans la checklist.
+
+### Comparer deux itérations
+
+Depuis le dépôt, lancer `python3 scripts/compare_runs.py avant/manifest.json apres/manifest.json`. Le comparateur relit et valide les pièces originales des deux manifestes. Garder les anciens artefacts sous des chemins immuables ; un lien de déploiement qui pointe désormais sur la candidate empêche de revalider le premier build.
+
+Le JSON donne, pour chaque ID, le verdict initial et le verdict candidat. La preuve d’une correction fonctionnelle demande deux observations initiales FAIL concordantes pour au moins une assertion prévue, puis une candidate PASS. Les tests initialement planifiés gardent leur identifiant et leur attendu. Les échecs et intermittences des événements initiaux demandent un événement PASS de même étape et de même attendu. Un échec hors plan exige d’abord la formalisation d’un contrat. Les ajouts d’assertions sont permis sur la candidate.
+
+Les deux campagnes doivent conserver la MACHINE, la recette image et les rôles des artefacts, avec au moins une empreinte différente et des boots distincts. Le composant modifié peut être le noyau, un DTB ou le disque : vérifier lequel portait le correctif. L’outil compare les observations et les identités déclarées. Le vérificateur relit les tests, leurs stimuli, les conditions d’essai et le diff du produit pour établir la cause.
+
+Codes de sortie : 0 pour `VERIFIED_CHANGE`, 1 pour `STILL_FAILING`, 2 pour `INCONCLUSIVE`. Une panne avant boot ou une intermittence sans reproduction stable peut rester documentée dans les rapports individuels sans permettre de certifier la correction par ce comparateur.

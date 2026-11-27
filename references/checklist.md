@@ -11,6 +11,9 @@ Dupliquer cette liste dans le dossier de résultats du run. Pour chaque ligne, n
 
 ### Construction, déploiement et tests
 
+- [ ] Relier les contrôles Yocto déjà exécutés aux exigences qu’ils couvrent. Pour une bibliothèque ou un plugin, vérifier le chemin emprunté par le consommateur et une sortie calculée. Pour un outil, vérifier aussi les codes de retour et les canaux exploités par ses appelants.
+- [ ] Pour une expérience de dégradation, consigner le témoin, la preuve que la panne atteint le composant, les limites de temps et d’espace, l’état durable et le résultat du premier nouvel appel après reprise.
+
 - [ ] Construire dans l’environnement du projet. Relever recette, tâche et journal si le build s’arrête. Contrôler les appends et les overrides concernés.
 - [ ] Identifier le paquet propriétaire, sa présence dans le manifeste et le contenu intégré à l’image. Pour les fichiers de build uniquement, contrôler leur effet pendant la tâche appropriée.
 - [ ] Enregistrer les chemins résolus et SHA-256 du disque/rootfs, du noyau et le cas échéant DTB, initramfs, firmware et fichier `qemuboot.conf`. Conserver le journal qui identifie les arguments effectifs du lancement et l’identité du disque de base si un overlay est utilisé.
